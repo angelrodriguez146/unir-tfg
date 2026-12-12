@@ -1,0 +1,35 @@
+name: tfg-laboratorio
+
+# Servicios del stack del TFG
+services:
+
+  # Objetivo auditable 01
+  target-01:
+    build: ./targets
+    hostname: tfg-target-01
+    volumes:
+      # Monto el repositorio local para ejecutar el agente sin modificar el código desde el target.
+      - ../:/opt/repo:ro
+    environment:
+      TZ: Europe/Madrid
+
+    # Compruebo que hay un proceso escuchando en el puerto de SSH.
+    healthcheck:
+      test: ["CMD-SHELL", "ss -ltn | grep -q ':22 '"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # Servidor central que recibe inventarios de los target
+  central-manager:
+    build: ./central-manager
+    hostname: tfg-central-manager
+    volumes:
+      # Monto solo el directorio del backend y lo dejo en solo lectura.
+      - ../backend:/opt/backend:ro
+      # Guardo la base SQLite fuera del contenedor para conservarla si lo recreo.
+      - central-manager-data:/var/lib/tfg-central-manager
+
+volumes:
+  central-manager-data:
